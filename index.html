@@ -144,8 +144,8 @@ function startMusic(){ audio(); if(musicTimer||!AC)return;
   if(G.running&&G.boss.stage===2&&!G.over){noise(.07,.07,900);tone(bass[i]*2,bass[i]*2,.3,'sawtooth',.045);if(i%2===1)tone(73,49,.16,'sine',.2);}
  },430); }
 
-/* ---------- Kurucu kodu (VS Arena ile aynı kilit) ---------- */
-const FOUNDER_HASH=639996744;
+/* ---------- Kurucu kodu (29.12.2026'da yenilendi) ---------- */
+const FOUNDER_HASH=2081658414;
 const hashCode=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h};
 let myCode='';try{myCode=localStorage.getItem('vs-kurucu')||''}catch(e){}
 const isFounder=c=>typeof c==='string'&&hashCode(c)===FOUNDER_HASH;
