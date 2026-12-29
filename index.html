@@ -112,7 +112,7 @@ let channel=null,roomCode='',isHost=false,isGuest=false,mySlot=-1,helloTimer=0,s
 let keys={},touchKeys={},sfxQueue=[];
 let pointer={down:false,x:0,y:0,t:0,lastTap:0,holding:false,rain:false};
 
-function makeHero(i,x,color,name,control){return{i,x,y:GROUND,vx:0,vy:0,hp:320,max:320,color,name,control,face:1,phase:rnd(0,6),atkCd:0,energyCd:0,atkAnim:0,hurt:0,dead:false,deadT:0,squash:0,wasAir:false,dustT:0,lastInput:0,remoteId:'',aiT:rnd(0,1),aiDir:0};}
+function makeHero(i,x,color,name,control){return{i,x,y:GROUND,vx:0,vy:0,hp:520,max:520,color,name,control,face:1,phase:rnd(0,6),atkCd:0,energyCd:0,atkAnim:0,hurt:0,dead:false,deadT:0,squash:0,wasAir:false,dustT:0,lastInput:0,remoteId:'',aiT:rnd(0,1),aiDir:0};}
 function freshState(){
  return{running:false,waiting:false,over:false,winner:'',time:0,shake:0,msg:'',msgT:0,mode:'menu',role:'boss',slowmo:0,flash:0,endT:0,crown:{active:false,x:0,y:0,vx:0,vy:0,rot:0,vr:0,bounces:0,landed:false},
  boss:{x:735,y:GROUND,vx:0,hp:1900,max:1900,face:-1,phase:0,hurt:0,slamT:0,raiseT:0,quakeCd:0,rainCd:0,dead:false,fall:0,aiT:1,stage:1,stageT:0,deathT:0},
@@ -210,9 +210,9 @@ function energyRain(x){ if(!G.running||G.over||G.boss.dead||G.boss.rainCd>0||G.b
  return true; }
 function heroSword(h){ if(h.dead||h.atkCd>0||G.over)return false;h.atkCd=.48;h.atkAnim=.28;sfx('sword');
  const reach=h.x+h.face*72;
- if(!G.boss.dead&&dist(reach,G.boss.x)<105&&h.y>GROUND-190){damageBoss(22,h);} return true; }
+ if(!G.boss.dead&&dist(reach,G.boss.x)<105&&h.y>GROUND-190){damageBoss(36,h);} return true; }
 function heroEnergy(h){ if(h.dead||h.energyCd>0||G.over)return false;h.energyCd=.85;sfx('energy');
- G.projectiles.push({x:h.x+h.face*28,y:h.y-72,vx:h.face*430,vy:-35,r:12,from:'hero',dmg:30,color:h.color,life:2.2});return true; }
+ G.projectiles.push({x:h.x+h.face*28,y:h.y-72,vx:h.face*430,vy:-35,r:12,from:'hero',dmg:48,color:h.color,life:2.2});return true; }
 function enterStage2(){ const b=G.boss;if(b.stage===2||b.dead)return false;
  b.stage=2;b.stageT=2.0;b.vx=0;G.flash=.55;G.shake=22;G.slowmo=.55;
  setMsg('STAGE 2!',2.4);sfx('stage2');sfx('roar');
@@ -337,7 +337,7 @@ function update(rawDt){ if(!G.running)return;if(G.waiting){if(isHost){snapTimer-
   burst(w.x,GROUND,42,'#d8b878',360);burst(w.x,GROUND-8,20,'#fff0b0',240);
   G.shockwaves.push({x:w.x,r:18,life:.45,max:.45});G.cracks.push({x:w.x,life:6,seed:Math.random()*10});
   if(G.cracks.length>8)G.cracks.shift();
-  G.heroes.forEach(h=>{if(!h.dead&&dist(h.x,w.x)<w.r&&h.y>GROUND-72)damageHero(h,58,(h.x<w.x?-1:1)*260);});});
+  G.heroes.forEach(h=>{if(!h.dead&&dist(h.x,w.x)<w.r&&h.y>GROUND-72)damageHero(h,42,(h.x<w.x?-1:1)*260);});});
  G.warnings=G.warnings.filter(w=>w.t>0);
  // Deprem dikenleri
  G.spikes.forEach(s=>{s.x+=s.dir*s.speed*dt;s.life-=dt;
