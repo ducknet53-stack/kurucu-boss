@@ -11,6 +11,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07050d;color:#fff;fon
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .panel{position:absolute;background:rgba(12,8,24,.88);border:2px solid #d8a928;border-radius:16px;box-shadow:0 10px 35px rgba(0,0,0,.65);backdrop-filter:blur(4px)}
 #menu{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,94%);padding:18px 20px;text-align:center;z-index:5}
+#lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,94%);padding:18px 20px;text-align:center;z-index:6;display:none}
+#lobby h2{margin:0 0 8px;color:#ffd84d}
+#lobbyLink{width:100%;font-size:14px}
+#lobbyPlayers{margin:10px 0;color:#e9ddff;font-weight:700}
 #menu h1{margin:0;font-size:clamp(28px,5.2vw,52px);letter-spacing:.5px;color:#ffd84d;text-shadow:0 3px 0 #7a4b00,0 0 24px rgba(255,190,0,.45)}
 #menu p{margin:7px 0 12px;color:#e9ddff;font-size:clamp(13px,2vw,17px)}
 .row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
@@ -80,6 +84,16 @@ input{width:min(260px,80%);padding:10px 12px;border-radius:11px;border:2px solid
  <div class="controlsText"><b>Boss:</b> arenaya tıkla = dev yumruk, çift tıkla = deprem, basılı tut = enerji yağmuru, A/D yürü.<br>
  <b>Kahraman:</b> A/D yürü, W zıpla, F kılıç, G enerji topu. Telefonda büyük butonlar var.</div>
 </div>
+<div id="lobby" class="panel">
+ <h2>Oda hazır, maç bekliyor</h2>
+ <div>Davet linkini gönder, kahramanlar girince maçı başlat.</div>
+ <div id="lobbyPlayers">Kahraman bekleniyor...</div>
+ <input id="lobbyLink" readonly>
+ <div class="row" style="margin-top:12px">
+  <button id="copyLinkBtn" class="alt">Linki Kopyala</button>
+  <button id="startMatchBtn">Maçı Başlat</button>
+ </div>
+</div>
 <div id="rotate"><div>Telefonu yatay çevir<br><span style="font-size:16px;color:#d9ccff">Arena yatay ekranda oynanır.</span></div></div>
 </div></div>
 <script>
@@ -100,7 +114,7 @@ let pointer={down:false,x:0,y:0,t:0,lastTap:0,holding:false,rain:false};
 
 function makeHero(i,x,color,name,control){return{i,x,y:GROUND,vx:0,vy:0,hp:320,max:320,color,name,control,face:1,phase:rnd(0,6),atkCd:0,energyCd:0,atkAnim:0,hurt:0,dead:false,deadT:0,squash:0,wasAir:false,dustT:0,lastInput:0,remoteId:'',aiT:rnd(0,1),aiDir:0};}
 function freshState(){
- return{running:false,over:false,winner:'',time:0,shake:0,msg:'',msgT:0,mode:'menu',role:'boss',slowmo:0,flash:0,endT:0,crown:{active:false,x:0,y:0,vx:0,vy:0,rot:0,vr:0,bounces:0,landed:false},
+ return{running:false,waiting:false,over:false,winner:'',time:0,shake:0,msg:'',msgT:0,mode:'menu',role:'boss',slowmo:0,flash:0,endT:0,crown:{active:false,x:0,y:0,vx:0,vy:0,rot:0,vr:0,bounces:0,landed:false},
  boss:{x:735,y:GROUND,vx:0,hp:3000,max:3000,face:-1,phase:0,hurt:0,slamT:0,raiseT:0,quakeCd:0,rainCd:0,dead:false,fall:0,aiT:1,stage:1,stageT:0,deathT:0},
  heroes:[makeHero(0,185,'#9b4dff','Mor Kahraman','cpu'),makeHero(1,285,'#ff4633','Kırmızı Kahraman','cpu')],
  warnings:[],spikes:[],projectiles:[],particles:[],texts:[],orbs:[],orbT:14,events:[],shockwaves:[],cracks:[]};
@@ -173,13 +187,13 @@ function start(mode,role){
  G.heroes.forEach((h,i)=>{if(keepNames[i])h.name=keepNames[i];});
  if(mode==='cpuBoss'){G.heroes.forEach(h=>h.control='cpu');}
  if(mode==='cpuHero'){G.heroes[0].control='cpu';G.heroes[1].control='human';G.heroes[1].name=playerName()||'Kırmızı Kahraman';G.role='hero1';}
- if(mode==='onlineHost'){G.heroes.forEach(h=>h.control='cpu');}
- showGame();setMsg(role==='boss'?'KURUCU BOSS GELDİ!':'BOSS\'U YENİN!',2.2);sfx('roar');startMusic();
+ if(mode==='onlineHost'){G.heroes.forEach(h=>h.control='cpu');G.waiting=true;}
+ showGame();setMsg(G.waiting?'Kahramanlar bekleniyor':(role==='boss'?'KURUCU BOSS GELDİ!':'BOSS\'U YENİN!'),G.waiting?99:2.2);sfx('roar');startMusic();
 }
 function playerName(){return ($('name').value||'').trim().slice(0,16);}
 function exitGame(){ G=freshState();isHost=isGuest=false;mySlot=-1;
  if(channel){try{supa.removeChannel(channel);}catch(e){}channel=null;}
- $('menu').style.display='block';$('hud').style.display='none';$('touch').style.display='none';$('msg').textContent='';$('rotate').className='';
+ $('menu').style.display='block';$('hud').style.display='none';$('touch').style.display='none';$('msg').textContent='';$('rotate').className='';$('lobby').style.display='none';
  history.replaceState(null,'',location.pathname); }
 
 /* ---------- Saldırılar ---------- */
@@ -285,7 +299,7 @@ function updateHero(h,inp,dt){ h.atkCd=Math.max(0,h.atkCd-dt);h.energyCd=Math.ma
  if(inp.energy)heroEnergy(h);
  G.orbs=G.orbs.filter(o=>{ if(dist(h.x,o.x)<42&&h.y>GROUND-95){h.hp=Math.min(h.max,h.hp+85);sfx('heal');addText(h.x,h.y-120,'+85','#8dff9a',23);burst(o.x,o.y,18,'#8dff9a',160);return false;} return true;});
 }
-function update(rawDt){ if(!G.running)return;let dt=rawDt;
+function update(rawDt){ if(!G.running)return;if(G.waiting){if(isHost){snapTimer-=rawDt;if(snapTimer<=0){snapTimer=.25;sendSnapshot();}}return;}let dt=rawDt;
  if(G.slowmo>0){G.slowmo=Math.max(0,G.slowmo-rawDt);dt=rawDt*.34;}
  G.time+=dt;G.msgT=Math.max(0,G.msgT-rawDt);if(G.msgT===0&&!G.over)G.msg='';
  G.flash=Math.max(0,(G.flash||0)-rawDt*1.6);
@@ -577,11 +591,11 @@ function updateHud(){ if(!G.running)return;
 function snapshot(){return{boss:{x:G.boss.x,hp:G.boss.hp,face:G.boss.face,phase:G.boss.phase,hurt:G.boss.hurt,slamT:G.boss.slamT,raiseT:G.boss.raiseT,dead:G.boss.dead,fall:G.boss.fall,vx:G.boss.vx,stage:G.boss.stage,stageT:G.boss.stageT,deathT:G.boss.deathT},
  heroes:G.heroes.map(h=>({x:h.x,y:h.y,vx:h.vx,vy:h.vy,hp:h.hp,face:h.face,phase:h.phase,atkAnim:h.atkAnim,hurt:h.hurt,dead:h.dead,deadT:h.deadT,name:h.name,control:h.control})),
  warnings:G.warnings,spikes:G.spikes.map(s=>({x:s.x,dir:s.dir,h:s.h})),projectiles:G.projectiles,orbs:G.orbs,
- shockwaves:G.shockwaves,cracks:G.cracks,crown:G.crown,endT:G.endT,flash:G.flash,over:G.over,winner:G.winner,msg:G.msg,shake:G.shake,sfx:sfxQueue.splice(0)};}
+ shockwaves:G.shockwaves,cracks:G.cracks,crown:G.crown,endT:G.endT,flash:G.flash,over:G.over,winner:G.winner,msg:G.msg,shake:G.shake,waiting:G.waiting,sfx:sfxQueue.splice(0)};}
 function applySnapshot(s){ if(!s)return;Object.assign(G.boss,s.boss);
  s.heroes.forEach((sh,i)=>Object.assign(G.heroes[i],sh));
  G.warnings=s.warnings||[];G.spikes=(s.spikes||[]).map(x=>({...x,life:1,hit:[true,true]}));
- G.projectiles=s.projectiles||[];G.orbs=s.orbs||[];G.shockwaves=s.shockwaves||[];G.cracks=s.cracks||[];if(s.crown)G.crown=s.crown;G.endT=s.endT||0;G.flash=s.flash||0;G.over=s.over;G.winner=s.winner;G.msg=s.msg||'';G.shake=s.shake||0;
+ G.projectiles=s.projectiles||[];G.orbs=s.orbs||[];G.shockwaves=s.shockwaves||[];G.cracks=s.cracks||[];if(s.crown)G.crown=s.crown;G.endT=s.endT||0;G.flash=s.flash||0;G.over=s.over;G.winner=s.winner;G.waiting=!!s.waiting;G.msg=G.waiting?'Boss maçı başlatacak...':(s.msg||'');G.shake=s.shake||0;
  playRemoteSfx(s.sfx); }
 function sendSnapshot(){ if(channel&&isHost)channel.send({type:'broadcast',event:'snap',payload:snapshot()}); }
 function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
@@ -595,7 +609,8 @@ async function hostRoom(){ if(!isFounder(myCode)){promptFounderLock();return;}
   if(slot<0){channel.send({type:'broadcast',event:'full',payload:{id:payload.id}});return;}
   const h=G.heroes[slot];h.control='remote';h.remoteId=payload.id;h.name=(payload.name||h.name).slice(0,16);h.lastInput=performance.now();
   channel.send({type:'broadcast',event:'welcome',payload:{id:payload.id,slot}});
-  sendSnapshot();setMsg(h.name+' katıldı!',2);
+  $('lobbyPlayers').textContent='Girenler: '+G.heroes.filter(x=>x.control==='remote').map(x=>x.name).join(', ');
+  sendSnapshot();if(!G.waiting)setMsg(h.name+' katıldı!',2);
  });
  channel.on('broadcast',{event:'input'},({payload})=>{const h=G.heroes.find(x=>x.remoteId===payload.id);
   if(h){h.remoteInput=payload.inp;h.lastInput=performance.now();}});
@@ -603,8 +618,9 @@ async function hostRoom(){ if(!isFounder(myCode)){promptFounderLock();return;}
  start('onlineHost','boss');
  const link=location.origin+location.pathname+'?oda='+roomCode;
  $('roomInfo').textContent='Davet linki: '+link;
+ $('lobbyLink').value=link;$('lobbyPlayers').textContent='Oda kodu: '+roomCode+' — kahraman bekleniyor...';
+ $('lobby').style.display='block';
  history.replaceState(null,'','?oda='+roomCode);
- setMsg('ODA: '+roomCode,4);
 }
 async function joinRoom(code){ if(!supa){$('roomInfo').textContent='Bağlantı kurulamadı.';return;}
  roomCode=(code||'').toUpperCase();if(!roomCode){$('roomInfo').textContent='Davet linkiyle gir.';return;}
@@ -647,6 +663,8 @@ $('fok').onclick=()=>{audio();tryFounderCode();};
 $('fcode').addEventListener('keydown',e=>{if(e.key==='Enter')tryFounderCode();e.stopPropagation();});
 founderLabel();
 $('hostBtn').onclick=()=>{audio();hostRoom();};
+$('copyLinkBtn').onclick=async()=>{const f=$('lobbyLink');f.select();try{await navigator.clipboard.writeText(f.value);$('copyLinkBtn').textContent='Kopyalandı';}catch(e){document.execCommand('copy');}};
+$('startMatchBtn').onclick=()=>{audio();G.waiting=false;G.heroes.forEach(h=>{if(h.control==='remote')h.lastInput=performance.now();});$('lobby').style.display='none';setMsg('KURUCU BOSS GELDİ!',2.2);sfx('roar');sendSnapshot();};
 $('joinBtn').onclick=()=>{audio();const code=new URLSearchParams(location.search).get('oda')||prompt('Oda kodu:');joinRoom(code);};
 $('cpuBossBtn').onclick=()=>{audio();start('cpuBoss','boss');};
 $('cpuHeroBtn').onclick=()=>{audio();start('cpuHero','hero1');};
