@@ -115,7 +115,7 @@ let pointer={down:false,x:0,y:0,t:0,lastTap:0,holding:false,rain:false};
 function makeHero(i,x,color,name,control){return{i,x,y:GROUND,vx:0,vy:0,hp:320,max:320,color,name,control,face:1,phase:rnd(0,6),atkCd:0,energyCd:0,atkAnim:0,hurt:0,dead:false,deadT:0,squash:0,wasAir:false,dustT:0,lastInput:0,remoteId:'',aiT:rnd(0,1),aiDir:0};}
 function freshState(){
  return{running:false,waiting:false,over:false,winner:'',time:0,shake:0,msg:'',msgT:0,mode:'menu',role:'boss',slowmo:0,flash:0,endT:0,crown:{active:false,x:0,y:0,vx:0,vy:0,rot:0,vr:0,bounces:0,landed:false},
- boss:{x:735,y:GROUND,vx:0,hp:3000,max:3000,face:-1,phase:0,hurt:0,slamT:0,raiseT:0,quakeCd:0,rainCd:0,dead:false,fall:0,aiT:1,stage:1,stageT:0,deathT:0},
+ boss:{x:735,y:GROUND,vx:0,hp:1900,max:1900,face:-1,phase:0,hurt:0,slamT:0,raiseT:0,quakeCd:0,rainCd:0,dead:false,fall:0,aiT:1,stage:1,stageT:0,deathT:0},
  heroes:[makeHero(0,185,'#9b4dff','Mor Kahraman','cpu'),makeHero(1,285,'#ff4633','Kırmızı Kahraman','cpu')],
  warnings:[],spikes:[],projectiles:[],particles:[],texts:[],orbs:[],orbT:14,events:[],shockwaves:[],cracks:[]};
 }
